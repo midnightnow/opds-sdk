@@ -9,8 +9,8 @@ Open Pet Data Standard (OPDS) SDK — send pet health telemetry to any OPDS-comp
 
 The **Open Pet Data Standard** is a CloudEvents-inspired protocol for pet health device telemetry. It defines a common envelope format so smart collars, scales, lab analyzers, and AI services can all speak the same language.
 
-- Spec: [github.com/petsorcery/opds-spec](https://github.com/petsorcery/opds-spec)
-- Docs: [opds.petsorcery.com](https://opds.petsorcery.com)
+- Spec: [github.com/midnightnow/opds-spec](https://github.com/midnightnow/opds-spec)
+- Docs: [opds-studio.web.app](https://opds-studio.web.app)
 
 ## Install
 
