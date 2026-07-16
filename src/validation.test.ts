@@ -96,3 +96,36 @@ describe('ratified enum enforcement (RFC-0002)', () => {
     expect(errors).toEqual([]);
   });
 });
+
+describe('event_time accepts RFC 3339, not just Zulu', () => {
+  const base = (event_time: string): OPDSEventEnvelope =>
+    ({
+      event_id: '7b2c3d4e-5f6a-7b8c-9d0e-1f2a3b4c5d6e',
+      opds_version: '0.1.0',
+      subject: 'pet_55a_barni',
+      event_type: 'opds.behavior.sleep.v1',
+      source: { connector: 'test', device_id: 'test_1' },
+      data: { any: 'thing' },
+      event_time,
+    }) as OPDSEventEnvelope;
+
+  const timeErr = (t: string) =>
+    validateEvent(base(t)).filter((e) => e.includes('event_time'));
+
+  it.each([
+    '2026-01-01T00:00:00Z',
+    '2026-01-01T00:00:00.123Z',
+    '2026-01-01T00:00:00.123456Z',
+    '2026-01-01T00:00:00+10:00', // offset — regressed the old Zulu-only regex
+    '2026-01-01T00:00:00-05:00',
+  ])('accepts %s', (t) => {
+    expect(timeErr(t)).toEqual([]);
+  });
+
+  it.each(['2026-01-01 00:00:00', '2026-01-01T00:00:00', 'not-a-date'])(
+    'rejects %s',
+    (t) => {
+      expect(timeErr(t).length).toBeGreaterThan(0);
+    }
+  );
+});

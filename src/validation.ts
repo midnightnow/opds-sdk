@@ -28,7 +28,11 @@ const VALID_EVENT_TYPES: OPDSEventType[] = [
 // ANY RFC 4122 shape, not v4-only. A v4-only regex here rejected every one of
 // the spec's own valid example fixtures (caught by validation.test.ts).
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/;
+// RFC 3339 date-time (what JSON Schema `format: date-time` ratifies): optional
+// fractional seconds of any precision, and either 'Z' or a ±HH:MM UTC offset.
+// Deliberately NOT limited to 'Z' + 3-digit fractions — that rejected
+// spec-valid timestamps like '2026-01-01T00:00:00+10:00'.
+const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/i;
 
 /**
  * Validate an OPDS event envelope
@@ -65,7 +69,7 @@ export function validateEvent(event: OPDSEventEnvelope): string[] {
   if (!event.event_time) {
     errors.push('event_time is required');
   } else if (!ISO_DATE_REGEX.test(event.event_time)) {
-    errors.push('event_time must be ISO 8601 format (YYYY-MM-DDTHH:mm:ssZ)');
+    errors.push('event_time must be RFC 3339 date-time (e.g. 2026-01-01T00:00:00Z or 2026-01-01T00:00:00+10:00)');
   }
 
   // Source validation — envelope schema requires BOTH connector and device_id.
