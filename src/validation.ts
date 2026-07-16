@@ -221,13 +221,31 @@ function validateEventData(eventType: OPDSEventType, data: unknown): string[] {
       if (typeof d.confidence !== 'number') errors.push('data.confidence must be a number');
       break;
 
+    case 'opds.behavior.sleep.v1':
+      // schema: opds-behavior-sleep-v1 → required [duration_minutes] (0..1440);
+      // quality_score optional but 0..100 when present — the field the
+      // VetSorcery post-op monitoring loop reads (aiva.md §11: < 60 = pain flag).
+      if (typeof d.duration_minutes !== 'number') {
+        errors.push('data.duration_minutes must be a number for behavior.sleep');
+      } else if (d.duration_minutes < 0 || d.duration_minutes > 1440) {
+        errors.push('data.duration_minutes must be between 0 and 1440 for behavior.sleep');
+      }
+      if (d.quality_score !== undefined) {
+        if (typeof d.quality_score !== 'number') {
+          errors.push('data.quality_score must be a number for behavior.sleep');
+        } else if (d.quality_score < 0 || d.quality_score > 100) {
+          errors.push('data.quality_score must be between 0 and 100 for behavior.sleep');
+        }
+      }
+      break;
+
     // These event types are valid (declared in VALID_EVENT_TYPES) but have no
     // field-level schema yet: vitals.respiratory, location.geofence,
-    // behavior.sleep, prescription.dispense, clinical.exam. (system.correction,
-    // consent.grant and consent.revoke now have real cases above, matching their
-    // opds-spec schemas.) Previously the schemaless ones fell through silently
-    // and were reported as structurally valid with zero field checks — giving
-    // callers false confidence.
+    // prescription.dispense, clinical.exam. (system.correction, consent.grant,
+    // consent.revoke and behavior.sleep now have real cases above, matching
+    // their opds-spec schemas.) Previously the schemaless ones fell through
+    // silently and were reported as structurally valid with zero field checks —
+    // giving callers false confidence.
     // We warn (non-silent) rather than reject, so the SDK can still emit these
     // first-class events; full schemas are Phase-2 work before any ingestion
     // gateway trusts SDK-side validation. See docs/marketing/ASO_APPLIED_PLAYBOOK.md §9.

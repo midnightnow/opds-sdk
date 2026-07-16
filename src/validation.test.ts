@@ -87,10 +87,42 @@ describe('ratified enum enforcement (RFC-0002)', () => {
   });
 
   it('draft event types (no ratified schema) pass with zero field checks', () => {
+    // location.geofence has no field-level schema yet — still falls through to
+    // the warn branch. (sleep used to be here; it now has a real case below.)
+    const errors = validateEvent(
+      base({
+        event_type: 'opds.location.geofence.v1',
+        data: { anything: 'goes-until-schema-ratified' },
+      })
+    );
+    expect(errors).toEqual([]);
+  });
+
+  it('behavior.sleep requires duration_minutes (post-op loop, aiva.md §11)', () => {
     const errors = validateEvent(
       base({
         event_type: 'opds.behavior.sleep.v1',
-        data: { anything: 'goes-until-schema-ratified' },
+        data: { quality_score: 75 },
+      })
+    );
+    expect(errors.some((e) => e.includes('data.duration_minutes'))).toBe(true);
+  });
+
+  it('behavior.sleep rejects a quality_score outside 0..100', () => {
+    const errors = validateEvent(
+      base({
+        event_type: 'opds.behavior.sleep.v1',
+        data: { duration_minutes: 480, quality_score: 150 },
+      })
+    );
+    expect(errors.some((e) => e.includes('data.quality_score'))).toBe(true);
+  });
+
+  it('behavior.sleep accepts a valid duration + in-range score', () => {
+    const errors = validateEvent(
+      base({
+        event_type: 'opds.behavior.sleep.v1',
+        data: { duration_minutes: 480, quality_score: 45 },
       })
     );
     expect(errors).toEqual([]);
