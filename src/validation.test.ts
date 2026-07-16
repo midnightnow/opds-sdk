@@ -127,6 +127,26 @@ describe('ratified enum enforcement (RFC-0002)', () => {
     );
     expect(errors).toEqual([]);
   });
+
+  it('vitals.weight rejects a unit outside kg/lb/g', () => {
+    const errors = validateEvent(
+      base({
+        event_type: 'opds.vitals.weight.v1',
+        data: { value: 25.5, unit: 'stone' },
+      })
+    );
+    expect(errors.some((e) => e.includes('data.unit'))).toBe(true);
+  });
+
+  it('vitals.weight rejects a body_condition_score outside 1..9', () => {
+    const errors = validateEvent(
+      base({
+        event_type: 'opds.vitals.weight.v1',
+        data: { value: 25.5, unit: 'kg', body_condition_score: 12 },
+      })
+    );
+    expect(errors.some((e) => e.includes('data.body_condition_score'))).toBe(true);
+  });
 });
 
 describe('event_time accepts RFC 3339, not just Zulu', () => {

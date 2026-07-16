@@ -178,9 +178,19 @@ function validateEventData(eventType: OPDSEventType, data: unknown): string[] {
       break;
 
     case 'opds.vitals.weight.v1':
+      // schema: opds-vitals-weight-v1 → required [value (>=0), unit (kg|lb|g)];
+      // body_condition_score optional, integer 1..9. Stable/RFC-0001.
       if (typeof d.value !== 'number') errors.push('data.value must be a number for weight');
+      else if (d.value < 0) errors.push('data.value must be >= 0 for weight');
       if (!['kg', 'lb', 'g'].includes(d.unit as string)) {
         errors.push('data.unit must be "kg", "lb", or "g" for weight');
+      }
+      if (d.body_condition_score !== undefined) {
+        if (typeof d.body_condition_score !== 'number') {
+          errors.push('data.body_condition_score must be a number for weight');
+        } else if (d.body_condition_score < 1 || d.body_condition_score > 9) {
+          errors.push('data.body_condition_score must be between 1 and 9 for weight');
+        }
       }
       break;
 
