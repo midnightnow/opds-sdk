@@ -67,9 +67,8 @@ export function activitySummary(
  * const event = temperature({
  *   subject: 'pet_12345',
  *   data: {
- *     value: 38.5,
- *     unit: 'celsius',
- *     method: 'ear',
+ *     temperature_celsius: 38.5,
+ *     measurement_method: 'ear',
  *   },
  * });
  * ```

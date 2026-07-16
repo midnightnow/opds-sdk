@@ -29,7 +29,7 @@
  * await client.send({
  *   event_type: 'opds.vitals.temperature.v1',
  *   subject: 'pet_55a_barni',
- *   data: { value: 38.5, unit: 'celsius' },
+ *   data: { temperature_celsius: 38.5 },
  * });
  * ```
  *

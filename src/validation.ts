@@ -24,7 +24,10 @@ const VALID_EVENT_TYPES: OPDSEventType[] = [
   'opds.clinical.exam.v1',
 ];
 
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+// The ratified envelope schema (opds-envelope-0.1.0) says `format: uuid` —
+// ANY RFC 4122 shape, not v4-only. A v4-only regex here rejected every one of
+// the spec's own valid example fixtures (caught by validation.test.ts).
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/;
 
 /**
@@ -38,7 +41,7 @@ export function validateEvent(event: OPDSEventEnvelope): string[] {
   if (!event.event_id) {
     errors.push('event_id is required');
   } else if (!UUID_REGEX.test(event.event_id)) {
-    errors.push('event_id must be a valid UUID v4');
+    errors.push('event_id must be a valid UUID');
   }
 
   if (!event.event_type) {
@@ -65,12 +68,15 @@ export function validateEvent(event: OPDSEventEnvelope): string[] {
     errors.push('event_time must be ISO 8601 format (YYYY-MM-DDTHH:mm:ssZ)');
   }
 
-  // Source validation
+  // Source validation — envelope schema requires BOTH connector and device_id.
   if (!event.source) {
     errors.push('source is required');
   } else {
     if (!event.source.connector) {
       errors.push('source.connector is required');
+    }
+    if (!event.source.device_id) {
+      errors.push('source.device_id is required');
     }
   }
 
@@ -95,15 +101,75 @@ function validateEventData(eventType: OPDSEventType, data: unknown): string[] {
   const d = data as Record<string, unknown>;
 
   switch (eventType) {
+    // Payload shapes below track the canonical opds-spec JSON Schemas
+    // (opds-spec/schemas/*), which are the tagged, conformance-tested source
+    // of truth — not the reverse.
     case 'opds.activity.summary.v1':
-      if (!d.period_start) errors.push('data.period_start is required for activity.summary');
-      if (!d.period_end) errors.push('data.period_end is required for activity.summary');
+      // schema: opds-activity-summary-v1 → required [step_count, active_minutes], both minimum 0
+      if (typeof d.step_count !== 'number') errors.push('data.step_count must be a number for activity.summary');
+      else if (d.step_count < 0) errors.push('data.step_count must be >= 0 for activity.summary');
+      if (typeof d.active_minutes !== 'number') errors.push('data.active_minutes must be a number for activity.summary');
+      else if (d.active_minutes < 0) errors.push('data.active_minutes must be >= 0 for activity.summary');
       break;
 
     case 'opds.vitals.temperature.v1':
-      if (typeof d.value !== 'number') errors.push('data.value must be a number for temperature');
-      if (!['celsius', 'fahrenheit'].includes(d.unit as string)) {
-        errors.push('data.unit must be "celsius" or "fahrenheit" for temperature');
+      // schema: opds-vitals-temperature-v1 → required [temperature_celsius]
+      if (typeof d.temperature_celsius !== 'number') {
+        errors.push('data.temperature_celsius must be a number for temperature');
+      }
+      break;
+
+    case 'opds.consent.grant.v1':
+      // schema: opds-consent-grant-v1 → required [consent_id, scope, grantor, grantee, valid_from];
+      // scope items are a closed enum in the ratified schema.
+      for (const k of ['consent_id', 'scope', 'grantor', 'grantee', 'valid_from']) {
+        if (!d[k]) errors.push(`data.${k} is required for consent.grant`);
+      }
+      if (Array.isArray(d.scope)) {
+        const validScopes = [
+          'activity.read', 'vitals.read', 'location.read', 'feeding.read',
+          'all.read', 'share.clinic', 'share.research',
+        ];
+        for (const s of d.scope as unknown[]) {
+          if (!validScopes.includes(s as string)) {
+            errors.push(`data.scope contains invalid scope "${String(s)}" for consent.grant`);
+          }
+        }
+      }
+      break;
+
+    case 'opds.consent.revoke.v1':
+      // schema: opds-consent-revoke-v1 → required [consent_id, reason, effective_time];
+      // reason is a closed enum in the ratified schema.
+      for (const k of ['consent_id', 'reason', 'effective_time']) {
+        if (!d[k]) errors.push(`data.${k} is required for consent.revoke`);
+      }
+      if (
+        d.reason !== undefined &&
+        !['owner_request', 'expired', 'platform_action', 'legal_order'].includes(d.reason as string)
+      ) {
+        errors.push(
+          'data.reason must be one of "owner_request", "expired", "platform_action", "legal_order" for consent.revoke'
+        );
+      }
+      break;
+
+    case 'opds.system.correction.v1':
+      // schema: opds-system-correction-v1 → required [correction_type, original_event_ids, reason, corrected_data];
+      // correction_type is a closed enum in the ratified schema.
+      for (const k of ['correction_type', 'original_event_ids', 'reason', 'corrected_data']) {
+        if (!d[k]) errors.push(`data.${k} is required for system.correction`);
+      }
+      if (
+        d.correction_type !== undefined &&
+        !['recalibration', 'late_arrival', 'error_fix', 'device_drift'].includes(d.correction_type as string)
+      ) {
+        errors.push(
+          'data.correction_type must be one of "recalibration", "late_arrival", "error_fix", "device_drift" for system.correction'
+        );
+      }
+      if (d.original_event_ids !== undefined && !Array.isArray(d.original_event_ids)) {
+        errors.push('data.original_event_ids must be an array for system.correction');
       }
       break;
 
@@ -149,6 +215,23 @@ function validateEventData(eventType: OPDSEventType, data: unknown): string[] {
       if (!d.model) errors.push('data.model is required for imaging.analysis');
       if (!d.model_version) errors.push('data.model_version is required for imaging.analysis');
       if (typeof d.confidence !== 'number') errors.push('data.confidence must be a number');
+      break;
+
+    // These event types are valid (declared in VALID_EVENT_TYPES) but have no
+    // field-level schema yet: vitals.respiratory, location.geofence,
+    // behavior.sleep, prescription.dispense, clinical.exam. (system.correction,
+    // consent.grant and consent.revoke now have real cases above, matching their
+    // opds-spec schemas.) Previously the schemaless ones fell through silently
+    // and were reported as structurally valid with zero field checks — giving
+    // callers false confidence.
+    // We warn (non-silent) rather than reject, so the SDK can still emit these
+    // first-class events; full schemas are Phase-2 work before any ingestion
+    // gateway trusts SDK-side validation. See docs/marketing/ASO_APPLIED_PLAYBOOK.md §9.
+    default:
+      console.warn(
+        `[OPDS] No field-level validation implemented for event type "${eventType}". ` +
+          `Payload accepted as structurally valid but data fields were NOT checked.`
+      );
       break;
   }
 

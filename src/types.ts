@@ -99,14 +99,18 @@ export interface ActivitySummaryData {
  * Body temperature reading
  */
 export interface TemperatureData {
-  /** Temperature value */
-  value: number;
-  /** Unit: celsius or fahrenheit */
-  unit: 'celsius' | 'fahrenheit';
+  /** Body temperature in Celsius (canonical unit per opds-spec) */
+  temperature_celsius: number;
   /** Measurement method */
-  method?: 'rectal' | 'ear' | 'axillary' | 'infrared' | 'implant';
-  /** Device-specific notes */
-  notes?: string;
+  measurement_method?: 'rectal' | 'axillary' | 'ear' | 'implant' | 'unknown';
+  /** Whether the reading is outside the normal range */
+  is_abnormal?: boolean;
+  /** Severity classification */
+  severity?: 'normal' | 'low' | 'elevated' | 'fever' | 'critical';
+  /** Species context for range interpretation */
+  species_context?: 'dog' | 'cat' | 'rabbit' | 'bird' | 'reptile' | 'other';
+  /** Confidence (0-1) */
+  confidence?: number;
 }
 
 /**
