@@ -123,6 +123,14 @@ export class OPDSClient {
     }
   ): OPDSEventEnvelope<T> {
     const deviceId = partial.device_id ?? partial.source?.device_id ?? this.config.deviceId;
+    if (!deviceId) {
+      // The 0.1.0 envelope schema requires source.device_id; fail at build time
+      // with a clear message instead of a validation error at send time.
+      throw new OPDSValidationError(
+        'source.device_id is required — set config.deviceId or pass device_id/source.device_id per event.',
+        ['source.device_id is required']
+      );
+    }
 
     return {
       event_id: randomUUID(),
@@ -132,9 +140,8 @@ export class OPDSClient {
       event_time: partial.event_time ?? new Date().toISOString(),
       source: {
         connector: partial.source?.connector ?? this.config.connector,
-        device_id: deviceId || undefined,
-        firmware_version: partial.source?.firmware_version,
-        metadata: partial.source?.metadata,
+        device_id: deviceId,
+        ...(partial.source?.account_id ? { account_id: partial.source.account_id } : {}),
       },
       data: partial.data,
       idempotency_key: partial.idempotency_key,

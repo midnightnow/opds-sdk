@@ -37,12 +37,16 @@ export type OPDSEventType =
 export interface OPDSSource {
   /** Connector/integration identifier (e.g., "fitbark", "idexx", "whistle") */
   connector: string;
-  /** Unique device or service identifier */
-  device_id?: string;
-  /** Device firmware version */
-  firmware_version?: string;
-  /** Additional source metadata */
-  metadata?: Record<string, unknown>;
+  /**
+   * Unique device or service identifier. REQUIRED — the envelope schema
+   * (opds-envelope-0.1.0, `additionalProperties: false`) requires it and
+   * validateEvent() has always enforced it; this type previously lied.
+   */
+  device_id: string;
+  /** Vendor-side account reference */
+  account_id?: string;
+  // NOTE: firmware_version / arbitrary metadata are NOT part of OPDSSource per
+  // the frozen 0.1.0 envelope schema — put vendor extras in envelope.extensions.
 }
 
 /**
