@@ -24,7 +24,7 @@ npm install @petsorcery/opds-sdk
 import { OPDSClient, events } from '@petsorcery/opds-sdk';
 
 const client = new OPDSClient({
-  webhookUrl: 'https://api.vetsorcery.com/opds/ingest',
+  webhookUrl: 'https://vetsorcery.com/api/v1/opds/ingest',
   apiKey: process.env.OPDS_API_KEY!,
   connector: 'my-smart-collar',
 });
@@ -91,7 +91,7 @@ console.log(`${result.accepted}/${result.total} accepted`);
 
 ```typescript
 const client = new OPDSClient({
-  webhookUrl: 'https://api.vetsorcery.com/opds/ingest', // Required
+  webhookUrl: 'https://vetsorcery.com/api/v1/opds/ingest', // Required
   apiKey: 'your-api-key',                                // Required
   connector: 'my-device-name',                           // Required
   deviceId: 'device-serial-123',                         // Optional (can set per-event)

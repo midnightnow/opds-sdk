@@ -11,23 +11,24 @@
  * OPDS Event Types - Versioned event identifiers
  */
 export type OPDSEventType =
-  // v0.1.0 - Core events
+  // Stable (✅ schema in opds-spec/schemas — conformance-tested)
   | 'opds.activity.summary.v1'
   | 'opds.vitals.temperature.v1'
   | 'opds.vitals.weight.v1'
-  | 'opds.vitals.heart_rate.v1'
   | 'opds.system.correction.v1'
   | 'opds.consent.grant.v1'
   | 'opds.consent.revoke.v1'
-  // v0.2.0 - Extended vitals
-  | 'opds.nutrition.feeding.v1'
-  | 'opds.vitals.respiratory.v1'
-  | 'opds.location.geofence.v1'
+  // Draft (in EVENT_REGISTRY.md — consumers should accept-and-store but not
+  // build hard logic on the payload shape; sleep has a schema as of v0.4.0)
   | 'opds.behavior.sleep.v1'
-  // v0.3.0 - Clinical integration
+  | 'opds.vitals.heart_rate.v1'
+  | 'opds.vitals.respiratory.v1'
+  | 'opds.nutrition.feeding.v1'
+  | 'opds.location.geofence.v1'
   | 'opds.lab.result.v1'
   | 'opds.imaging.study.v1'
   | 'opds.imaging.analysis.v1'
+  // Proposed (registry rows only — subject to change or withdrawal)
   | 'opds.prescription.dispense.v1'
   | 'opds.clinical.exam.v1';
 

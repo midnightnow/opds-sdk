@@ -9,7 +9,7 @@
  * import { OPDSClient, events } from '@petsorcery/opds-sdk';
  *
  * const client = new OPDSClient({
- *   webhookUrl: 'https://api.vetsorcery.com/opds/ingest',
+ *   webhookUrl: 'https://vetsorcery.com/api/v1/opds/ingest',
  *   apiKey: process.env.OPDS_API_KEY!,
  *   connector: 'my-smart-collar',
  * });
